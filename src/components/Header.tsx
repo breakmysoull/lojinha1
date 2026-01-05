@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Search, Heart, ShoppingBag, User, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import AuthModal from "@/components/AuthModal";
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [cartCount] = useState(3);
   const [favoritesCount] = useState(5);
 
@@ -48,7 +50,7 @@ const Header = () => {
                 </span>
               )}
             </Button>
-            <Button variant="icon" size="icon">
+            <Button variant="icon" size="icon" onClick={() => setIsAuthOpen(true)}>
               <User className="h-5 w-5" />
             </Button>
           </div>
@@ -92,14 +94,20 @@ const Header = () => {
                 <Heart className="h-5 w-5 text-muted-foreground" />
                 <span className="text-sm">Favoritos ({favoritesCount})</span>
               </a>
-              <a href="#" className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-muted transition-colors">
+              <button 
+                onClick={() => { setIsAuthOpen(true); setIsMenuOpen(false); }}
+                className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-muted transition-colors w-full"
+              >
                 <User className="h-5 w-5 text-muted-foreground" />
                 <span className="text-sm">Minha Conta</span>
-              </a>
+              </button>
             </nav>
           </div>
         )}
       </div>
+
+      {/* Auth Modal */}
+      <AuthModal isOpen={isAuthOpen} onClose={() => setIsAuthOpen(false)} />
     </header>
   );
 };
