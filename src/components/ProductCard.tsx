@@ -1,4 +1,5 @@
 import { ShoppingBag, Heart } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
@@ -21,6 +22,7 @@ const badgeLabels = {
 };
 
 const ProductCard = ({
+  id,
   name,
   price,
   originalPrice,
@@ -36,7 +38,7 @@ const ProductCard = ({
   return (
     <div className="group bg-card rounded-xl border border-border overflow-hidden shadow-soft hover:shadow-hover transition-all duration-300 hover:-translate-y-1">
       {/* Image Container */}
-      <div className="relative aspect-[4/5] overflow-hidden bg-muted">
+      <Link to={`/produto/${id}`} className="block relative aspect-[4/5] overflow-hidden bg-muted">
         <img
           src={image}
           alt={name}
@@ -68,16 +70,18 @@ const ProductCard = ({
             </span>
           </div>
         )}
-      </div>
+      </Link>
 
       {/* Content */}
       <div className="p-4">
-        <p className="text-xs text-muted-foreground mb-1 uppercase tracking-wide">
+        <Link to={`/produto/${id}`}>
+          <p className="text-xs text-muted-foreground mb-1 uppercase tracking-wide">
           {category === "book" ? "Livro" : "Photocard"}
         </p>
-        <h3 className="font-medium text-foreground text-sm mb-2 line-clamp-2 min-h-[2.5rem]">
-          {name}
-        </h3>
+          <h3 className="font-medium text-foreground text-sm mb-2 line-clamp-2 min-h-[2.5rem] hover:text-primary transition-colors">
+            {name}
+          </h3>
+        </Link>
         
         <div className="flex items-baseline gap-2 mb-3">
           <span className="text-lg font-semibold text-foreground">
