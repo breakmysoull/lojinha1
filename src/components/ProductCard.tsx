@@ -1,8 +1,9 @@
-import { ShoppingBag, Heart } from "lucide-react";
+import { ShoppingBag, Heart, Check } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
+import { toast } from "@/hooks/use-toast";
 
 interface ProductCardProps {
   id: number;
@@ -52,7 +53,17 @@ const ProductCard = ({
 
         {/* Favorite Button */}
         <button
-          onClick={() => setIsLiked(!isLiked)}
+          onClick={(e) => {
+            e.preventDefault();
+            setIsLiked(!isLiked);
+            toast({
+              title: isLiked ? "Removido dos favoritos" : "Adicionado aos favoritos",
+              description: isLiked 
+                ? `${name} foi removido da sua lista.`
+                : `${name} foi salvo na sua lista de desejos.`,
+              variant: "favorite",
+            });
+          }}
           className={`absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 ${
             isLiked 
               ? "bg-destructive text-destructive-foreground" 
@@ -94,7 +105,18 @@ const ProductCard = ({
           )}
         </div>
 
-        <Button variant="outline" size="sm" className="w-full group/btn">
+        <Button 
+          variant="outline" 
+          size="sm" 
+          className="w-full group/btn"
+          onClick={() => {
+            toast({
+              title: "Adicionado ao carrinho",
+              description: `${name} foi adicionado ao seu carrinho.`,
+              variant: "cart",
+            });
+          }}
+        >
           <ShoppingBag className="h-4 w-4 transition-transform group-hover/btn:scale-110" />
           Adicionar
         </Button>
