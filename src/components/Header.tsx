@@ -35,13 +35,15 @@ const Header = () => {
 
           {/* Icons - Desktop */}
           <div className="hidden md:flex items-center gap-1">
-            <Button variant="icon" size="icon" className="relative">
-              <Heart className="h-5 w-5" />
-              {favoritesCount > 0 && (
-                <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-accent text-accent-foreground text-[10px] font-medium flex items-center justify-center">
-                  {favoritesCount}
-                </span>
-              )}
+            <Button variant="icon" size="icon" className="relative" asChild>
+              <Link to="/favoritos">
+                <Heart className="h-5 w-5" />
+                {favoritesCount > 0 && (
+                  <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-accent text-accent-foreground text-[10px] font-medium flex items-center justify-center">
+                    {favoritesCount}
+                  </span>
+                )}
+              </Link>
             </Button>
             <Button variant="icon" size="icon" className="relative" asChild>
               <Link to="/carrinho">
@@ -95,10 +97,10 @@ const Header = () => {
 
             {/* Mobile Nav Links */}
             <nav className="flex flex-col gap-2">
-              <a href="#" className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-muted transition-colors">
+              <Link to="/favoritos" className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-muted transition-colors">
                 <Heart className="h-5 w-5 text-muted-foreground" />
                 <span className="text-sm">Favoritos ({favoritesCount})</span>
-              </a>
+              </Link>
               <button 
                 onClick={() => { setIsAuthOpen(true); setIsMenuOpen(false); }}
                 className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-muted transition-colors w-full"
