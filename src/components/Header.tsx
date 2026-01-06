@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Search, Heart, ShoppingBag, User, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import AuthModal from "@/components/AuthModal";
@@ -42,13 +43,15 @@ const Header = () => {
                 </span>
               )}
             </Button>
-            <Button variant="icon" size="icon" className="relative">
-              <ShoppingBag className="h-5 w-5" />
-              {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-primary text-primary-foreground text-[10px] font-medium flex items-center justify-center">
-                  {cartCount}
-                </span>
-              )}
+            <Button variant="icon" size="icon" className="relative" asChild>
+              <Link to="/carrinho">
+                <ShoppingBag className="h-5 w-5" />
+                {cartCount > 0 && (
+                  <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-primary text-primary-foreground text-[10px] font-medium flex items-center justify-center">
+                    {cartCount}
+                  </span>
+                )}
+              </Link>
             </Button>
             <Button variant="icon" size="icon" onClick={() => setIsAuthOpen(true)}>
               <User className="h-5 w-5" />
@@ -57,13 +60,15 @@ const Header = () => {
 
           {/* Mobile Menu Button */}
           <div className="flex md:hidden items-center gap-2">
-            <Button variant="icon" size="icon" className="relative">
-              <ShoppingBag className="h-5 w-5" />
-              {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-primary text-primary-foreground text-[10px] font-medium flex items-center justify-center">
-                  {cartCount}
-                </span>
-              )}
+            <Button variant="icon" size="icon" className="relative" asChild>
+              <Link to="/carrinho">
+                <ShoppingBag className="h-5 w-5" />
+                {cartCount > 0 && (
+                  <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-primary text-primary-foreground text-[10px] font-medium flex items-center justify-center">
+                    {cartCount}
+                  </span>
+                )}
+              </Link>
             </Button>
             <Button 
               variant="icon" 
