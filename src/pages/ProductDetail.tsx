@@ -6,6 +6,7 @@ import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import ProductCard from "@/components/ProductCard";
+import { toast } from "@/hooks/use-toast";
 
 // Mock product data
 const mockProducts = {
@@ -284,19 +285,49 @@ const ProductDetail = () => {
 
             {/* Actions */}
             <div className="flex flex-col sm:flex-row gap-3">
-              <Button variant="hero" size="lg" className="flex-1">
+              <Button 
+                variant="hero" 
+                size="lg" 
+                className="flex-1"
+                onClick={() => {
+                  toast({
+                    title: "Adicionado ao carrinho",
+                    description: `${quantity}x ${product.name} foi adicionado ao seu carrinho.`,
+                    variant: "cart",
+                  });
+                }}
+              >
                 <ShoppingBag className="h-5 w-5" />
                 Adicionar ao Carrinho
               </Button>
               <Button 
                 variant="outline" 
                 size="lg"
-                onClick={() => setIsLiked(!isLiked)}
+                onClick={() => {
+                  setIsLiked(!isLiked);
+                  toast({
+                    title: isLiked ? "Removido dos favoritos" : "Adicionado aos favoritos",
+                    description: isLiked 
+                      ? `${product.name} foi removido da sua lista.`
+                      : `${product.name} foi salvo na sua lista de desejos.`,
+                    variant: "favorite",
+                  });
+                }}
                 className={isLiked ? "text-destructive border-destructive hover:bg-destructive/10" : ""}
               >
                 <Heart className={`h-5 w-5 ${isLiked ? "fill-current" : ""}`} />
               </Button>
-              <Button variant="outline" size="lg">
+              <Button 
+                variant="outline" 
+                size="lg"
+                onClick={() => {
+                  navigator.clipboard.writeText(window.location.href);
+                  toast({
+                    title: "Link copiado",
+                    description: "O link do produto foi copiado para sua área de transferência.",
+                  });
+                }}
+              >
                 <Share2 className="h-5 w-5" />
               </Button>
             </div>
