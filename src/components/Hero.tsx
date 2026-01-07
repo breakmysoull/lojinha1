@@ -3,8 +3,20 @@ import { ArrowRight } from "lucide-react";
 
 const Hero = () => {
   return (
-    <section className="relative overflow-hidden gradient-hero">
-      <div className="container mx-auto px-4 py-16 md:py-24">
+    <section className="relative overflow-hidden min-h-[60vh] flex items-center justify-center">
+      {/* Background Image */}
+      <div 
+        className="absolute inset-0 z-0"
+        style={{
+          backgroundImage: "url('/felix1.jpg')",
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }}
+      />
+      {/* Overlay to ensure text readability */}
+      <div className="absolute inset-0 bg-white/60 z-0" />
+
+      <div className="container relative z-10 mx-auto px-4 py-16 md:py-24">
         <div className="max-w-2xl mx-auto text-center">
           <h1 
             className="font-serif text-3xl md:text-5xl lg:text-6xl font-semibold text-foreground leading-tight mb-6 animate-fade-in"

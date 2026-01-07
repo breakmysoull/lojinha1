@@ -8,65 +8,13 @@ import { Separator } from "@/components/ui/separator";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-
-interface CartItem {
-  id: number;
-  name: string;
-  price: number;
-  originalPrice?: number;
-  quantity: number;
-  image: string;
-  badge: "used" | "fanmade" | "official" | "new";
-}
-
-const initialCartItems: CartItem[] = [
-  {
-    id: 1,
-    name: "O Pequeno Príncipe - Edição Especial",
-    price: 24.90,
-    originalPrice: 39.90,
-    quantity: 1,
-    image: "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=400&h=500&fit=crop",
-    badge: "used"
-  },
-  {
-    id: 2,
-    name: "BTS Jimin Photocard Season's Greetings",
-    price: 45.00,
-    quantity: 2,
-    image: "https://images.unsplash.com/photo-1614680376739-414d95ff43df?w=400&h=500&fit=crop",
-    badge: "official"
-  },
-  {
-    id: 3,
-    name: "Orgulho e Preconceito - Jane Austen",
-    price: 18.50,
-    quantity: 1,
-    image: "https://images.unsplash.com/photo-1512820790803-83ca734da794?w=400&h=500&fit=crop",
-    badge: "used"
-  }
-];
+import { useCart } from "@/contexts/CartContext";
 
 const Cart = () => {
-  const [cartItems, setCartItems] = useState<CartItem[]>(initialCartItems);
+  const { items: cartItems, updateQuantity, removeItem, total: subtotal } = useCart();
   const [shippingMethod, setShippingMethod] = useState("pac");
   const [couponCode, setCouponCode] = useState("");
 
-  const updateQuantity = (id: number, delta: number) => {
-    setCartItems(items =>
-      items.map(item =>
-        item.id === id
-          ? { ...item, quantity: Math.max(1, item.quantity + delta) }
-          : item
-      )
-    );
-  };
-
-  const removeItem = (id: number) => {
-    setCartItems(items => items.filter(item => item.id !== id));
-  };
-
-  const subtotal = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const shippingCost = shippingMethod === "pac" ? 15.90 : shippingMethod === "sedex" ? 28.90 : 0;
   const total = subtotal + shippingCost;
 
@@ -116,7 +64,7 @@ const Cart = () => {
           <div className="lg:col-span-2 space-y-4">
             {cartItems.map((item) => (
               <div 
-                key={item.id}
+                key={item.cartId}
                 className="bg-card rounded-xl p-4 shadow-soft flex gap-4"
               >
                 <Link to={`/produto/${item.id}`} className="shrink-0">
@@ -135,6 +83,17 @@ const Cart = () => {
                     {item.name}
                   </Link>
                   
+                  {item.options && (
+                    <div className="mt-1 text-xs text-muted-foreground space-y-0.5">
+                      {item.options.sleeve && item.options.sleeve !== 'none' && (
+                        <p>Sleeve: {item.options.sleeve === 'holo' ? 'Holográfico' : 'Colorido'}</p>
+                      )}
+                      {item.options.toploader === 'yes' && (
+                        <p>Toploader: Sim</p>
+                      )}
+                    </div>
+                  )}
+                  
                   <div className="flex items-center gap-2 mt-2">
                     <span className="font-semibold text-primary">
                       R$ {item.price.toFixed(2).replace(".", ",")}
@@ -152,7 +111,7 @@ const Cart = () => {
                         variant="outline"
                         size="icon"
                         className="h-8 w-8"
-                        onClick={() => updateQuantity(item.id, -1)}
+                        onClick={() => updateQuantity(item.cartId, -1)}
                       >
                         <Minus className="w-4 h-4" />
                       </Button>
@@ -161,7 +120,7 @@ const Cart = () => {
                         variant="outline"
                         size="icon"
                         className="h-8 w-8"
-                        onClick={() => updateQuantity(item.id, 1)}
+                        onClick={() => updateQuantity(item.cartId, 1)}
                       >
                         <Plus className="w-4 h-4" />
                       </Button>
@@ -171,7 +130,7 @@ const Cart = () => {
                       variant="ghost"
                       size="icon"
                       className="text-muted-foreground hover:text-destructive"
-                      onClick={() => removeItem(item.id)}
+                      onClick={() => removeItem(item.cartId)}
                     >
                       <Trash2 className="w-4 h-4" />
                     </Button>
@@ -273,8 +232,8 @@ const Cart = () => {
                 </div>
               </div>
 
-              <Button variant="hero" className="w-full mt-6">
-                Finalizar Compra
+              <Button variant="hero" className="w-full mt-6" asChild>
+                <Link to="/checkout">Finalizar Compra</Link>
               </Button>
 
               <p className="text-xs text-center text-muted-foreground mt-4">

@@ -1,111 +1,129 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import { ArrowLeft, Heart, ShoppingBag, Minus, Plus, Share2, ChevronLeft, ChevronRight } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
 import ProductCard from "@/components/ProductCard";
 import { toast } from "@/hooks/use-toast";
+import { getProductById } from "@/services/productService";
+import { useCart } from "@/contexts/CartContext";
 
-// Mock product data
-const mockProducts = {
-  "1": {
-    id: 1,
-    name: "O Pequeno Príncipe - Edição Especial",
-    price: 18.90,
-    originalPrice: 24.90,
-    badge: "used" as const,
-    category: "book" as const,
-    author: "Antoine de Saint-Exupéry",
-    publisher: "Agir",
-    year: 2015,
-    condition: "Muito Bom",
-    description: "Uma edição especial de capa dura deste clássico atemporal. O livro conta a história de um piloto que cai no deserto do Saara e encontra um pequeno príncipe vindo de outro planeta. Através de suas conversas, são abordados temas como amor, amizade, solidão e o sentido da vida.",
-    details: [
-      "Capa dura com detalhes dourados",
-      "Ilustrações originais do autor",
-      "Páginas em ótimo estado",
-      "Pequenas marcas de uso na capa",
-    ],
-    images: [
-      "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=600&h=750&fit=crop",
-      "https://images.unsplash.com/photo-1512820790803-83ca734da794?w=600&h=750&fit=crop",
-      "https://images.unsplash.com/photo-1495446815901-a7297e633e8d?w=600&h=750&fit=crop",
-    ],
-  },
-  "2": {
-    id: 2,
-    name: "BTS Jimin - Photocard Face The Sun",
-    price: 25.00,
-    originalPrice: undefined,
-    badge: "official" as const,
-    category: "card" as const,
-    artist: "Jimin (BTS)",
-    album: "Face The Sun",
-    type: "POB (Pre-Order Benefit)",
-    condition: "Mint",
-    description: "Photocard oficial do Jimin do BTS, do álbum 'Face The Sun'. Esta é uma versão POB (Pre-Order Benefit) exclusiva da Weverse Shop. O card está em perfeitas condições, nunca foi manuseado sem luvas.",
-    details: [
-      "Versão POB exclusiva Weverse",
-      "Condição Mint (perfeita)",
-      "Armazenado com toploader",
-      "Nunca exposto à luz solar",
-    ],
-    images: [
-      "https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=600&h=750&fit=crop",
-      "https://images.unsplash.com/photo-1598387993441-a364f854c3e1?w=600&h=750&fit=crop",
-      "https://images.unsplash.com/photo-1619983081563-430f63602796?w=600&h=750&fit=crop",
-    ],
-  },
+// Keep relatedProducts as empty for now to match layout requirements
+const relatedProducts: any[] = [];
+
+const badgeLabels = {
+  used: "Usado",
+  fanmade: "Fanmade",
+  official: "Oficial",
+  new: "Novo",
 };
-
-const relatedProducts = [
-  {
-    id: 3,
-    name: "Orgulho e Preconceito - Jane Austen",
-    price: 15.00,
-    originalPrice: 22.00,
-    image: "https://images.unsplash.com/photo-1512820790803-83ca734da794?w=400&h=500&fit=crop",
-    badge: "used" as const,
-    category: "book" as const,
-  },
-  {
-    id: 4,
-    name: "BLACKPINK Lisa - Fanmade Card",
-    price: 12.00,
-    image: "https://images.unsplash.com/photo-1598387993441-a364f854c3e1?w=400&h=500&fit=crop",
-    badge: "fanmade" as const,
-    category: "card" as const,
-  },
-  {
-    id: 5,
-    name: "1984 - George Orwell",
-    price: 20.00,
-    image: "https://images.unsplash.com/photo-1495446815901-a7297e633e8d?w=400&h=500&fit=crop",
-    badge: "used" as const,
-    category: "book" as const,
-  },
-  {
-    id: 6,
-    name: "Stray Kids Hyunjin - POB Card",
-    price: 35.00,
-    image: "https://images.unsplash.com/photo-1619983081563-430f63602796?w=400&h=500&fit=crop",
-    badge: "official" as const,
-    category: "card" as const,
-  },
-];
 
 const ProductDetail = () => {
   const { id } = useParams<{ id: string }>();
+  const [product, setProduct] = useState<any | null>(null);
+  const [loading, setLoading] = useState(true);
   const [currentImage, setCurrentImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
+  const [sleeve, setSleeve] = useState("none");
+  const [toploader, setToploader] = useState("no");
   const [isLiked, setIsLiked] = useState(false);
+  const { addItem } = useCart();
 
-  const product = mockProducts[id as keyof typeof mockProducts] || mockProducts["1"];
-  const discount = product.originalPrice 
-    ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100) 
-    : 0;
+  useEffect(() => {
+    const fetchProduct = async () => {
+        if (!id) return;
+        setLoading(true);
+        try {
+            const data = await getProductById(id);
+            if (data) {
+                const mappedProduct: any = {
+                    id: data.id,
+                    name: data.title,
+                    price: data.price,
+                    originalPrice: undefined,
+                    badge: data.category === 'book' 
+                        ? ((data as any).condition?.toLowerCase().includes('new') ? 'new' : 'used')
+                        : ((data as any).isOfficial ? 'official' : 'fanmade'),
+                    category: data.category,
+                    description: data.description,
+                    images: data.images?.length ? data.images : ["/placeholder.svg"],
+                    // Specifics
+                    author: (data as any).publisher || "",
+                    publisher: (data as any).publisher,
+                    year: (data as any).year,
+                    condition: (data as any).condition,
+                    
+                    artist: (data as any).group || "",
+                    album: "",
+                    type: (data as any).isOfficial ? "Official" : "Fanmade",
+                    
+                    details: []
+                };
+
+                if (data.category === 'book') {
+                    mappedProduct.details = [
+                        `Editora: ${(data as any).publisher || 'N/A'}`,
+                        `Ano: ${(data as any).year || 'N/A'}`,
+                        `Condição: ${(data as any).condition || 'N/A'}`
+                    ];
+                } else {
+                    mappedProduct.details = [
+                        `Grupo: ${(data as any).group || 'N/A'}`,
+                        `Oficial: ${(data as any).isOfficial ? 'Sim' : 'Não'}`
+                    ];
+                }
+
+                setProduct(mappedProduct);
+            } else {
+                setProduct(null);
+            }
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setLoading(false);
+        }
+    };
+    fetchProduct();
+  }, [id]);
+
+  if (loading) {
+     return (
+         <div className="min-h-screen bg-background">
+             <Header />
+             <main className="container mx-auto px-4 py-20 text-center">
+                 <p>Carregando produto...</p>
+             </main>
+             <Footer />
+         </div>
+     );
+  }
+
+  if (!product) {
+      return (
+         <div className="min-h-screen bg-background">
+             <Header />
+             <main className="container mx-auto px-4 py-20 text-center">
+                 <h2 className="text-2xl font-bold mb-4">Produto não encontrado</h2>
+                 <p className="text-muted-foreground mb-6">
+                    O produto com ID <span className="font-mono bg-muted px-1 rounded">{id}</span> não foi localizado no banco de dados.
+                 </p>
+                 <div className="text-sm text-left max-w-md mx-auto bg-muted/30 p-4 rounded mb-8">
+                    <strong>Dica de Debug:</strong>
+                    <ul className="list-disc pl-5 mt-2 space-y-1">
+                        <li>Verifique se você clicou em um produto "Mockado" (visual apenas) na Home.</li>
+                        <li>Verifique se o banco de dados Firestore tem uma coleção "products".</li>
+                        <li>Olhe o Console (F12) para ver o erro exato do Firebase.</li>
+                    </ul>
+                 </div>
+                 <Link to="/" className="text-primary hover:underline">Voltar para a loja</Link>
+             </main>
+             <Footer />
+         </div>
+     );
+  }
 
   const nextImage = () => {
     setCurrentImage((prev) => (prev + 1) % product.images.length);
@@ -115,12 +133,10 @@ const ProductDetail = () => {
     setCurrentImage((prev) => (prev - 1 + product.images.length) % product.images.length);
   };
 
-  const badgeLabels = {
-    used: "Usado",
-    fanmade: "Fanmade",
-    official: "Oficial",
-    new: "Novo",
-  };
+  // Calculate discount (will be 0 if originalPrice is undefined)
+  const discount = product.originalPrice 
+    ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100) 
+    : 0;
 
   return (
     <div className="min-h-screen bg-background">
@@ -168,7 +184,7 @@ const ProductDetail = () => {
               {/* Badge */}
               <div className="absolute top-4 left-4">
                 <Badge variant={product.badge} className="text-sm px-3 py-1">
-                  {badgeLabels[product.badge]}
+                  {badgeLabels[product.badge as keyof typeof badgeLabels]}
                 </Badge>
               </div>
 
@@ -185,7 +201,7 @@ const ProductDetail = () => {
             {/* Thumbnails */}
             {product.images.length > 1 && (
               <div className="flex gap-3 justify-center">
-                {product.images.map((image, index) => (
+                {product.images.map((image: string, index: number) => (
                   <button
                     key={index}
                     onClick={() => setCurrentImage(index)}
@@ -221,8 +237,8 @@ const ProductDetail = () => {
             {/* Author/Artist */}
             <p className="text-muted-foreground">
               {product.category === "book" 
-                ? `por ${(product as any).author}` 
-                : (product as any).artist}
+                ? (product.author ? `por ${product.author}` : "")
+                : product.artist}
             </p>
 
             {/* Price */}
@@ -240,28 +256,64 @@ const ProductDetail = () => {
             {/* Condition/Details */}
             <div className="flex flex-wrap gap-2">
               <span className="px-3 py-1.5 rounded-full bg-muted text-sm text-muted-foreground">
-                Condição: {product.condition}
+                Condição: {product.condition || (product.badge === 'new' ? 'Novo' : 'Usado')}
               </span>
               {product.category === "book" ? (
                 <>
-                  <span className="px-3 py-1.5 rounded-full bg-muted text-sm text-muted-foreground">
-                    {(product as any).publisher}
-                  </span>
-                  <span className="px-3 py-1.5 rounded-full bg-muted text-sm text-muted-foreground">
-                    {(product as any).year}
-                  </span>
+                  {product.publisher && (
+                    <span className="px-3 py-1.5 rounded-full bg-muted text-sm text-muted-foreground">
+                      {product.publisher}
+                    </span>
+                  )}
+                  {product.year && (
+                    <span className="px-3 py-1.5 rounded-full bg-muted text-sm text-muted-foreground">
+                      {product.year}
+                    </span>
+                  )}
                 </>
               ) : (
                 <>
-                  <span className="px-3 py-1.5 rounded-full bg-muted text-sm text-muted-foreground">
-                    {(product as any).album}
-                  </span>
-                  <span className="px-3 py-1.5 rounded-full bg-muted text-sm text-muted-foreground">
-                    {(product as any).type}
-                  </span>
+                  {product.album && (
+                    <span className="px-3 py-1.5 rounded-full bg-muted text-sm text-muted-foreground">
+                      {product.album}
+                    </span>
+                  )}
+                  {product.type && (
+                    <span className="px-3 py-1.5 rounded-full bg-muted text-sm text-muted-foreground">
+                      {product.type}
+                    </span>
+                  )}
                 </>
               )}
             </div>
+            
+            {/* Customization Options for Cards */}
+             {product.category === "card" && (
+               <div className="space-y-4 p-4 bg-muted/30 rounded-lg border border-border/50">
+                 <h3 className="font-medium">Personalização</h3>
+                 <div className="space-y-3">
+                    <div className="space-y-1.5">
+                       <Label htmlFor="sleeve">Tipo de Sleeve (+ R$ 2,00)</Label>
+                       <select id="sleeve" className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm">
+                          <option value="none">Padrão (Sem custo extra)</option>
+                          <option value="holo">Holográfico</option>
+                          <option value="color">Colorido</option>
+                       </select>
+                    </div>
+                    <div className="space-y-1.5">
+                       <Label htmlFor="toploader">Adicionar Toploader? (+ R$ 5,00)</Label>
+                       <div className="flex gap-4">
+                          <label className="flex items-center gap-2 text-sm cursor-pointer">
+                             <input type="radio" name="toploader" value="yes" className="accent-primary" /> Sim
+                          </label>
+                          <label className="flex items-center gap-2 text-sm cursor-pointer">
+                             <input type="radio" name="toploader" value="no" defaultChecked className="accent-primary" /> Não
+                          </label>
+                       </div>
+                    </div>
+                 </div>
+               </div>
+             )}
 
             {/* Quantity */}
             <div className="flex items-center gap-4">
@@ -290,104 +342,71 @@ const ProductDetail = () => {
                 size="lg" 
                 className="flex-1"
                 onClick={() => {
-                  toast({
-                    title: "Adicionado ao carrinho",
-                    description: `${quantity}x ${product.name} foi adicionado ao seu carrinho.`,
-                    variant: "cart",
-                  });
+                  addItem({
+                    id: product.id,
+                    name: product.name,
+                    price: product.price,
+                    image: product.images[0],
+                    badge: product.badge,
+                    category: product.category,
+                    originalPrice: product.originalPrice
+                  }, quantity, product.category === 'card' ? { sleeve, toploader } : undefined);
                 }}
               >
-                <ShoppingBag className="h-5 w-5" />
-                Adicionar ao Carrinho
+                <ShoppingBag className="mr-2 h-5 w-5" />
+                Adicionar à Sacola
               </Button>
               <Button 
                 variant="outline" 
-                size="lg"
-                onClick={() => {
-                  setIsLiked(!isLiked);
-                  toast({
-                    title: isLiked ? "Removido dos favoritos" : "Adicionado aos favoritos",
-                    description: isLiked 
-                      ? `${product.name} foi removido da sua lista.`
-                      : `${product.name} foi salvo na sua lista de desejos.`,
-                    variant: "favorite",
-                  });
-                }}
-                className={isLiked ? "text-destructive border-destructive hover:bg-destructive/10" : ""}
+                size="icon" 
+                className={`w-12 h-12 ${isLiked ? "text-red-500 border-red-200 bg-red-50" : ""}`}
+                onClick={() => setIsLiked(!isLiked)}
               >
                 <Heart className={`h-5 w-5 ${isLiked ? "fill-current" : ""}`} />
               </Button>
-              <Button 
-                variant="outline" 
-                size="lg"
-                onClick={() => {
-                  navigator.clipboard.writeText(window.location.href);
-                  toast({
-                    title: "Link copiado",
-                    description: "O link do produto foi copiado para sua área de transferência.",
-                  });
-                }}
-              >
+              <Button variant="ghost" size="icon" className="w-12 h-12">
                 <Share2 className="h-5 w-5" />
               </Button>
             </div>
 
             {/* Description */}
             <div className="pt-6 border-t border-border">
-              <h2 className="font-serif text-xl font-semibold text-foreground mb-3">
-                Descrição
-              </h2>
+              <h3 className="font-serif text-xl font-semibold mb-4">Sobre o produto</h3>
               <p className="text-muted-foreground leading-relaxed">
                 {product.description}
               </p>
             </div>
 
             {/* Details List */}
-            <div>
-              <h2 className="font-serif text-xl font-semibold text-foreground mb-3">
-                Detalhes
-              </h2>
+            <div className="pt-6 border-t border-border">
+              <h3 className="font-serif text-xl font-semibold mb-4">Detalhes</h3>
               <ul className="space-y-2">
-                {product.details.map((detail, index) => (
-                  <li 
-                    key={index}
-                    className="flex items-start gap-2 text-muted-foreground"
-                  >
-                    <span className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" />
-                    {detail}
+                {product.details?.map((detail: string, index: number) => (
+                  <li key={index} className="flex items-start gap-2 text-muted-foreground">
+                    <div className="mt-1.5 w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
+                    <span>{detail}</span>
                   </li>
                 ))}
               </ul>
             </div>
-
-            {/* Shipping Info */}
-            <div className="p-4 rounded-xl bg-secondary/50 border border-secondary">
-              <p className="text-sm text-secondary-foreground">
-                📦 Envio seguro com rastreamento para todo o Brasil
-              </p>
-            </div>
           </div>
         </div>
 
-        {/* Related Products */}
-        <section className="mt-16 md:mt-24">
-          <h2 className="font-serif text-2xl md:text-3xl font-semibold text-foreground mb-8">
-            Você também pode gostar
-          </h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-            {relatedProducts.map((product, index) => (
-              <div
-                key={product.id}
-                className="animate-fade-in"
-                style={{ animationDelay: `${index * 0.05}s` }}
-              >
-                <ProductCard {...product} />
-              </div>
-            ))}
-          </div>
-        </section>
+        {/* Related Products Section */}
+        {relatedProducts.length > 0 && (
+          <section className="mt-16 pt-16 border-t border-border">
+            <h2 className="font-serif text-2xl md:text-3xl font-semibold text-foreground mb-8">
+              Você também pode gostar
+            </h2>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+              {relatedProducts.map((product) => (
+                <ProductCard key={product.id} {...product} />
+              ))}
+            </div>
+          </section>
+        )}
       </main>
-
+      
       <Footer />
     </div>
   );

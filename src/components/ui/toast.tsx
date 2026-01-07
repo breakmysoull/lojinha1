@@ -27,11 +27,11 @@ const toastVariants = cva(
   {
     variants: {
       variant: {
-        default: "border-border bg-card text-foreground",
-        destructive: "destructive group border-destructive bg-destructive text-destructive-foreground",
-        success: "border-green-200 bg-green-50 text-green-900 dark:border-green-800 dark:bg-green-950 dark:text-green-100",
-        cart: "border-primary/20 bg-primary/5 text-foreground",
-        favorite: "border-accent/30 bg-accent/10 text-foreground",
+        default: "border-border bg-background text-foreground shadow-lg opacity-100",
+        destructive: "destructive group border-destructive bg-destructive text-destructive-foreground shadow-lg",
+        success: "border-green-200 bg-green-50 text-green-900 dark:border-green-800 dark:bg-green-950 dark:text-green-100 shadow-lg",
+        cart: "border-primary/20 bg-background text-foreground shadow-lg",
+        favorite: "border-accent/30 bg-background text-foreground shadow-lg",
       },
     },
     defaultVariants: {

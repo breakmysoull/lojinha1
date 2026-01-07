@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { X, Mail, Lock, User, Eye, EyeOff, ArrowLeft } from "lucide-react";
+import { X, Mail, Lock, User, Eye, EyeOff, ArrowLeft, Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -7,6 +7,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { auth } from "@/lib/firebase";
+import { 
+  signInWithEmailAndPassword, 
+  createUserWithEmailAndPassword, 
+  sendPasswordResetEmail, 
+  updateProfile,
+  AuthError
+} from "firebase/auth";
+import { useToast } from "@/hooks/use-toast";
 
 type AuthView = "login" | "signup" | "recovery";
 
@@ -54,6 +63,7 @@ const AuthModal = ({ isOpen, onClose }: AuthModalProps) => {
               setShowPassword={setShowPassword}
               onForgotPassword={() => setView("recovery")}
               onSignup={() => setView("signup")}
+              onSuccess={handleClose}
             />
           )}
           
@@ -64,6 +74,7 @@ const AuthModal = ({ isOpen, onClose }: AuthModalProps) => {
               showConfirmPassword={showConfirmPassword}
               setShowConfirmPassword={setShowConfirmPassword}
               onLogin={() => setView("login")}
+              onSuccess={handleClose}
             />
           )}
           
@@ -81,11 +92,49 @@ interface LoginFormProps {
   setShowPassword: (show: boolean) => void;
   onForgotPassword: () => void;
   onSignup: () => void;
+  onSuccess: () => void;
 }
 
-const LoginForm = ({ showPassword, setShowPassword, onForgotPassword, onSignup }: LoginFormProps) => {
+const LoginForm = ({ showPassword, setShowPassword, onForgotPassword, onSignup, onSuccess }: LoginFormProps) => {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      toast({
+        title: "Login realizado com sucesso!",
+        description: "Bem-vinda de volta.",
+      });
+      onSuccess();
+    } catch (error) {
+      console.error(error);
+      const authError = error as AuthError;
+      let errorMessage = "Ocorreu um erro ao fazer login.";
+      
+      if (authError.code === 'auth/invalid-credential' || authError.code === 'auth/user-not-found' || authError.code === 'auth/wrong-password') {
+        errorMessage = "Email ou senha incorretos.";
+      } else if (authError.code === 'auth/too-many-requests') {
+        errorMessage = "Muitas tentativas falhas. Tente novamente mais tarde.";
+      }
+
+      toast({
+        variant: "destructive",
+        title: "Erro no login",
+        description: errorMessage,
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
-    <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
+    <form className="space-y-4" onSubmit={handleLogin}>
       {/* Email Input */}
       <div className="space-y-2">
         <label className="text-sm font-medium text-foreground">E-mail</label>
@@ -95,6 +144,10 @@ const LoginForm = ({ showPassword, setShowPassword, onForgotPassword, onSignup }
             type="email"
             placeholder="seu@email.com"
             className="w-full h-11 pl-10 pr-4 rounded-lg bg-muted border border-border text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/30 transition-all"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            disabled={isLoading}
           />
         </div>
       </div>
@@ -108,11 +161,16 @@ const LoginForm = ({ showPassword, setShowPassword, onForgotPassword, onSignup }
             type={showPassword ? "text" : "password"}
             placeholder="••••••••"
             className="w-full h-11 pl-10 pr-12 rounded-lg bg-muted border border-border text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/30 transition-all"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            disabled={isLoading}
           />
           <button
             type="button"
             onClick={() => setShowPassword(!showPassword)}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+            disabled={isLoading}
           >
             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
@@ -125,14 +183,15 @@ const LoginForm = ({ showPassword, setShowPassword, onForgotPassword, onSignup }
           type="button"
           onClick={onForgotPassword}
           className="text-sm text-primary hover:text-primary/80 transition-colors"
+          disabled={isLoading}
         >
           Esqueceu sua senha?
         </button>
       </div>
 
       {/* Submit Button */}
-      <Button type="submit" className="w-full h-11" variant="default">
-        Entrar
+      <Button type="submit" className="w-full h-11" variant="default" disabled={isLoading}>
+        {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Entrar"}
       </Button>
 
       {/* Divider */}
@@ -152,6 +211,7 @@ const LoginForm = ({ showPassword, setShowPassword, onForgotPassword, onSignup }
           type="button"
           onClick={onSignup}
           className="text-primary font-medium hover:text-primary/80 transition-colors"
+          disabled={isLoading}
         >
           Cadastre-se
         </button>
@@ -166,11 +226,84 @@ interface SignupFormProps {
   showConfirmPassword: boolean;
   setShowConfirmPassword: (show: boolean) => void;
   onLogin: () => void;
+  onSuccess: () => void;
 }
 
-const SignupForm = ({ showPassword, setShowPassword, showConfirmPassword, setShowConfirmPassword, onLogin }: SignupFormProps) => {
+const SignupForm = ({ showPassword, setShowPassword, showConfirmPassword, setShowConfirmPassword, onLogin, onSuccess }: SignupFormProps) => {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
+
+  const handleSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (password !== confirmPassword) {
+      toast({
+        variant: "destructive",
+        title: "Senhas não conferem",
+        description: "Por favor, verifique se as senhas são iguais.",
+      });
+      return;
+    }
+
+    if (password.length < 6) {
+      toast({
+        variant: "destructive",
+        title: "Senha muito curta",
+        description: "A senha deve ter pelo menos 6 caracteres.",
+      });
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      
+      // Update profile with name
+      await updateProfile(userCredential.user, {
+        displayName: name
+      });
+
+      // Create user document in Firestore
+      await setDoc(doc(db, "users", userCredential.user.uid), {
+        name: name,
+        email: email,
+        role: "customer",
+        createdAt: serverTimestamp()
+      });
+
+      toast({
+        title: "Conta criada com sucesso!",
+        description: "Bem-vinda à Lojinha da Bella.",
+      });
+      onSuccess();
+    } catch (error) {
+      console.error(error);
+      const authError = error as AuthError;
+      let errorMessage = "Ocorreu um erro ao criar a conta.";
+      
+      if (authError.code === 'auth/email-already-in-use') {
+        errorMessage = "Este email já está em uso.";
+      } else if (authError.code === 'auth/invalid-email') {
+        errorMessage = "Email inválido.";
+      }
+
+      toast({
+        variant: "destructive",
+        title: "Erro no cadastro",
+        description: errorMessage,
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
-    <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
+    <form className="space-y-4" onSubmit={handleSignup}>
       {/* Name Input */}
       <div className="space-y-2">
         <label className="text-sm font-medium text-foreground">Nome</label>
@@ -180,6 +313,10 @@ const SignupForm = ({ showPassword, setShowPassword, showConfirmPassword, setSho
             type="text"
             placeholder="Seu nome"
             className="w-full h-11 pl-10 pr-4 rounded-lg bg-muted border border-border text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/30 transition-all"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+            disabled={isLoading}
           />
         </div>
       </div>
@@ -193,6 +330,10 @@ const SignupForm = ({ showPassword, setShowPassword, showConfirmPassword, setSho
             type="email"
             placeholder="seu@email.com"
             className="w-full h-11 pl-10 pr-4 rounded-lg bg-muted border border-border text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/30 transition-all"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            disabled={isLoading}
           />
         </div>
       </div>
@@ -204,13 +345,18 @@ const SignupForm = ({ showPassword, setShowPassword, showConfirmPassword, setSho
           <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <input
             type={showPassword ? "text" : "password"}
-            placeholder="Mínimo 8 caracteres"
+            placeholder="Mínimo 6 caracteres"
             className="w-full h-11 pl-10 pr-12 rounded-lg bg-muted border border-border text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/30 transition-all"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            disabled={isLoading}
           />
           <button
             type="button"
             onClick={() => setShowPassword(!showPassword)}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+            disabled={isLoading}
           >
             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
@@ -226,11 +372,16 @@ const SignupForm = ({ showPassword, setShowPassword, showConfirmPassword, setSho
             type={showConfirmPassword ? "text" : "password"}
             placeholder="Digite a senha novamente"
             className="w-full h-11 pl-10 pr-12 rounded-lg bg-muted border border-border text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/30 transition-all"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            required
+            disabled={isLoading}
           />
           <button
             type="button"
             onClick={() => setShowConfirmPassword(!showConfirmPassword)}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+            disabled={isLoading}
           >
             {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
@@ -238,8 +389,8 @@ const SignupForm = ({ showPassword, setShowPassword, showConfirmPassword, setSho
       </div>
 
       {/* Submit Button */}
-      <Button type="submit" className="w-full h-11" variant="default">
-        Criar conta
+      <Button type="submit" className="w-full h-11" variant="default" disabled={isLoading}>
+        {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Criar conta"}
       </Button>
 
       {/* Divider */}
@@ -259,6 +410,7 @@ const SignupForm = ({ showPassword, setShowPassword, showConfirmPassword, setSho
           type="button"
           onClick={onLogin}
           className="text-primary font-medium hover:text-primary/80 transition-colors"
+          disabled={isLoading}
         >
           Entrar
         </button>
@@ -272,7 +424,38 @@ interface RecoveryFormProps {
 }
 
 const RecoveryForm = ({ onBack }: RecoveryFormProps) => {
+  const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
+
+  const handleRecovery = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+
+    try {
+      await sendPasswordResetEmail(auth, email);
+      setSubmitted(true);
+    } catch (error) {
+      console.error(error);
+      const authError = error as AuthError;
+      let errorMessage = "Erro ao enviar email.";
+      
+      if (authError.code === 'auth/user-not-found') {
+        errorMessage = "Email não cadastrado.";
+      } else if (authError.code === 'auth/invalid-email') {
+        errorMessage = "Email inválido.";
+      }
+
+      toast({
+        variant: "destructive",
+        title: "Erro",
+        description: errorMessage,
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   if (submitted) {
     return (
@@ -299,12 +482,13 @@ const RecoveryForm = ({ onBack }: RecoveryFormProps) => {
   }
 
   return (
-    <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); setSubmitted(true); }}>
+    <form className="space-y-4" onSubmit={handleRecovery}>
       {/* Back Button */}
       <button
         type="button"
         onClick={onBack}
         className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors mb-2"
+        disabled={isLoading}
       >
         <ArrowLeft className="h-4 w-4" />
         Voltar para login
@@ -319,13 +503,17 @@ const RecoveryForm = ({ onBack }: RecoveryFormProps) => {
             type="email"
             placeholder="seu@email.com"
             className="w-full h-11 pl-10 pr-4 rounded-lg bg-muted border border-border text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/30 transition-all"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            disabled={isLoading}
           />
         </div>
       </div>
 
       {/* Submit Button */}
-      <Button type="submit" className="w-full h-11" variant="default">
-        Enviar link de recuperação
+      <Button type="submit" className="w-full h-11" variant="default" disabled={isLoading}>
+        {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Enviar link de recuperação"}
       </Button>
     </form>
   );

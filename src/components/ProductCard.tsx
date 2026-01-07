@@ -4,9 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
 import { toast } from "@/hooks/use-toast";
+import { useCart } from "@/contexts/CartContext";
 
 interface ProductCardProps {
-  id: number;
+  id: string | number;
   name: string;
   price: number;
   originalPrice?: number;
@@ -31,6 +32,7 @@ const ProductCard = ({
   badge,
   category,
 }: ProductCardProps) => {
+  const { addItem } = useCart();
   const [isLiked, setIsLiked] = useState(false);
   const discount = originalPrice 
     ? Math.round(((originalPrice - price) / originalPrice) * 100) 
@@ -110,11 +112,18 @@ const ProductCard = ({
           size="sm" 
           className="w-full group/btn"
           onClick={() => {
-            toast({
-              title: "Adicionado ao carrinho",
-              description: `${name} foi adicionado ao seu carrinho.`,
-              variant: "cart",
-            });
+            console.log("Quick Add clicked for:", name);
+            const defaultOptions = category === 'card' ? { sleeve: 'none', toploader: 'no' } : undefined;
+            
+            addItem({
+              id,
+              name,
+              price,
+              image,
+              badge,
+              category,
+              originalPrice
+            }, 1, defaultOptions);
           }}
         >
           <ShoppingBag className="h-4 w-4 transition-transform group-hover/btn:scale-110" />
